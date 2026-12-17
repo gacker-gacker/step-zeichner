@@ -1,0 +1,38 @@
+<!doctype html><html lang="de"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>STEP zu Zeichnung</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem}
+form{border:2px solid #246;padding:1.5rem;display:grid;gap:1rem}
+input,button{font:inherit;padding:.5rem}
+button{background:#246;color:#fff;border:0;cursor:pointer}
+button:disabled{opacity:.5}
+</style>
+<h1>STEP zu Zeichnung</h1>
+<form id="f">
+<label>STEP-Datei (max. 25 MB)<br><input type="file" name="step" accept=".stp,.step" required></label>
+<label>Bauteil-/Pos.-Nr. (leer = aus Dateiname)<br><input name="nummer"></label>
+<label>Bauvorhaben<br><input name="bauvorhaben"></label>
+<label>Auftrag-Nr.<br><input name="auftrag"></label>
+<label>Los<br><input name="los"></label>
+<label>Zuordnung<br><input name="zuordnung"></label>
+<label>Zeichner<br><input name="zeichner"></label>
+<label>Oberfläche (leer = offen)<br><input name="oberflaeche"></label>
+<label>Werkstoff<br><input name="material"></label>
+<button>PDF und DXF erstellen</button>
+<output id="msg"></output>
+</form>
+<script>
+f.onsubmit=async e=>{
+  e.preventDefault();const b=f.querySelector("button");b.disabled=true;
+  msg.textContent="Wird erstellt, das kann einige Minuten dauern …";
+  try{
+    const r=await fetch("/convert",{method:"POST",body:new FormData(f)});
+    if(!r.ok) throw new Error(r.status<500?await r.text():"Serverfehler "+r.status+". Eventuell reicht der Speicher nicht.");
+    const a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());
+    a.download=decodeURIComponent((r.headers.get("Content-Disposition")||"").split(/filename\*?=(?:UTF-8'')?/).pop().replace(/"/g,""))||"zeichnung.zip";a.click();
+    msg.textContent="PDF und DXF wurden als ZIP heruntergeladen.";
+  }catch(err){msg.textContent=err.message}
+  b.disabled=false;
+};
+</script></html>
